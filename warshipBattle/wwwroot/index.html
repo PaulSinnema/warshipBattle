@@ -7,6 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Revalidate the page itself on every visit (hint for browsers that honour it) -->
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Pragma" content="no-cache" />
     <title>Warship Battle</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
@@ -205,6 +208,17 @@
         Er is een fout opgetreden. <a href="." class="reload">Herladen</a>
         <span class="dismiss">✕</span>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" onerror="wbRecover()"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false" onerror="wbRecover()"></script>
+    <script>
+        // Always ask the server for the newest WASM files; the browser cache is only used when the server
+        // confirms the file is unchanged (cache: 'no-cache' = conditional request, 304 → cached copy)
+        Blazor.start({
+            loadBootResource(type, name, defaultUri, integrity) {
+                // JS modules must be returned as a URL; let the runtime load those itself
+                if (type === 'dotnetjs' || type.startsWith('js-module')) return defaultUri;
+                return fetch(defaultUri, { cache: 'no-cache', credentials: 'omit', integrity: integrity || '' });
+            }
+        }).catch(() => wbRecover());
+    </script>
 </body>
 </html>
